@@ -14,7 +14,7 @@ h1{font-size:clamp(30px,7vw,46px);line-height:1.05;margin:0 0 8px;font-weight:80
 header p{margin:0 0 14px;max-width:64ch}header .by{margin:-2px 0 10px;font-size:18px;font-weight:700}
 .tabs{display:flex;gap:4px;overflow-x:auto}
 .tabs button{font:inherit;font-weight:700;min-height:46px;padding:0 14px;white-space:nowrap;border:0;border-radius:8px 8px 0 0;background:#ffffff26;color:#fff;cursor:pointer}
-@media(max-width:520px){.tabs{gap:3px}.tabs button{font-size:15.5px;font-stretch:80%;padding:0 8px}}
+@media(max-width:520px){.tabs{gap:3px}.tabs button{font-size:15.5px;font-stretch:80%;padding:0 7px}}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-block:16px 8px}
@@ -41,7 +41,7 @@ h2{font-size:22px;line-height:1.15;margin:24px 0 8px;font-weight:800;font-stretc
 .cmb button{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px}.cmb strong{font-size:20px;color:var(--tink)}
 #own button{min-height:60px;grid-template-columns:46px minmax(0,1fr);position:relative}#own .p{width:46px;height:46px}#own span{overflow-wrap:anywhere}
 #own button[aria-pressed=true]::after{content:"✓";position:absolute;left:40px;bottom:4px;width:20px;height:20px;border-radius:50%;background:#fff;color:#2a3fb0;font-weight:800;font-size:14px;line-height:20px;text-align:center}
-#own .pick{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}#own h3{font-size:18px;margin:20px 0 6px}
+#own .pick{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}@media(max-width:520px){#own .pick{grid-template-columns:repeat(2,minmax(0,1fr))}#own button{gap:8px;font-size:15px;font-stretch:88%}}#own h3{font-size:18px;margin:20px 0 6px}
 #cnt{position:sticky;top:0;z-index:2;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line);margin:0;font-weight:700}
 .bar{display:flex;flex-wrap:wrap;gap:8px;padding-block:4px 6px}
 .warn{background:var(--tint);border-radius:8px;padding:12px 14px;margin:12px 0;max-width:68ch}
