@@ -45,6 +45,8 @@ h2{font-size:22px;line-height:1.15;margin:24px 0 8px;font-weight:800;font-stretc
 #cnt{position:sticky;top:0;z-index:2;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line);margin:0;font-weight:700}
 .bar{display:flex;flex-wrap:wrap;gap:8px;padding-block:4px 6px}
 .warn{background:var(--tint);border-radius:8px;padding:12px 14px;margin:12px 0;max-width:68ch}
+.seg{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:10px;background:var(--tint);margin:10px 0 6px;width:min(100%,380px)}
+.seg button{font:inherit;font-weight:700;min-height:44px;padding:4px 10px;border:0;border-radius:7px;background:none;color:var(--tink);cursor:pointer}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 .f.two{grid-template-columns:minmax(0,260px)}
 @media(min-width:760px){.f.four{grid-template-columns:2fr 1fr 1fr 1.2fr}#p3 .f{grid-template-columns:repeat(3,minmax(0,300px))}}
 .b{font:inherit;font-weight:700;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
@@ -85,12 +87,13 @@ details.e summary em{font-style:normal;font-size:22px;color:var(--mut);transitio
 <div><label for="cl">Class</label><select id="cl"><option value="">All classes</option></select></div>
 <div><label for="ce">Fits this CE</label><select id="ce"><option value="">Any CE</option></select></div>
 <div><label for="sv">Servants</label><select id="sv" autocomplete="off"><option value="">JP and NA</option><option value="1">On NA now</option><option value="2">Only my servants</option></select></div>
-<div><label for="set">CEs to count</label><select id="set"><option value="8191">All 13 CEs</option><option value="31">The 5 that NA has had</option></select></div>
+<div><label for="set">CEs to count</label><select id="set"></select></div>
 </div><p id="n" aria-live="polite"></p><div id="out"></div>
 </section>
 <section id="p3" hidden>
 <p style="margin:18px 0 4px;max-width:68ch">Pick two or more CEs. The page shows the servants that fit all of them in one look, so you can build a team that gets every bonus. The number on a CE is the number of servants that stay if you add it.</p>
-<h3>NA has had these</h3><div class="pick" id="k0"></div><h3>Not on NA yet</h3><div class="pick" id="k1"></div>
+<div class="seg" id="seg" role="group" aria-label="CEs to show"><button type="button" data-na="0" aria-pressed="true"></button><button type="button" data-na="1" aria-pressed="false"></button></div>
+<h3>NA has had these</h3><div class="pick" id="k0"></div><h3 id="h1">Not on NA yet</h3><div class="pick" id="k1"></div>
 <div class="f"><div><label for="c3">Class</label><select id="c3"><option value="">All classes</option></select></div>
 <div><label for="s3">Servants</label><select id="s3" autocomplete="off"><option value="">JP and NA</option><option value="1">On NA now</option><option value="2">Only my servants</option></select></div>
 <div class="w"><label for="m3">A servant must fit</label><select id="m3"><option value="0">All the CEs that I pick</option><option value="2">2 or more of the CEs that I pick</option><option value="3">3 or more of the CEs that I pick</option></select></div></div>
@@ -616,6 +619,7 @@ const C=[
 ["Sword Saint","The Wandering Sword Saint","Saber class","Estimate for NA: June to August 2028",2,"流転の剣聖",94093200],
 ["Gun Dealer","Gun Dealer","Assassin class","Estimate for NA: September to November 2028",2,"ガン・ディーラー",94094900],
 ["Ruthless","Utterly Ruthless","Berserker class","Estimate for NA: December 2028 to February 2029",2,"容赦なく完全に",94097900]];
+const ALL=(1<<C.length)-1,NAM=C.reduce((m,c,i)=>c[4]==2?m:m|1<<i,0); // all CEs, and the CEs that NA has had
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const bits=b=>{let n=0;while(b){n+=b&1;b>>=1}return n};
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ŋ/g,'ng');
@@ -624,6 +628,7 @@ const tone=n=>n>=4?' h':n==3?' m':'';
 const order=['Saber','Archer','Lancer','Rider','Caster','Assassin','Berserker','Shielder','Ruler','Avenger','Alter Ego','Moon Cancer','Foreigner','Pretender','Beast'];
 $('cl').innerHTML+=order.map(c=>`<option>${c}</option>`).join('');
 $('ce').innerHTML+=C.map((c,i)=>`<option value="${i}">${E(c[1])}</option>`).join('');
+$('set').innerHTML=`<option value="${ALL}">All ${C.length} CEs</option><option value="${NAM}">The ${bits(NAM)} that NA has had</option>`;
 const cost=s=>s[5]==1?'The costume is not on NA yet.':s[5]==2?'I could not confirm that the costume is on NA.':'';
 // My servants: a set of collection numbers in the storage of the browser. Numbers that this page does not know stay in the list.
 const KEY='fgo-bond-ce-finder.my-servants',known=new Set(D.map(s=>s[0]));
@@ -656,29 +661,31 @@ function draw(){
 for(const i of['cl','ce','set'])$(i).addEventListener('change',draw);$('q').addEventListener('input',draw);
 function ces(){const v=$('s2').value,open=[...document.querySelectorAll('#ces details')].map(d=>d.open);
  $('ces').innerHTML=none(v)||C.map((c,i)=>{
- const A=D.filter(s=>s[6].some(f=>f[0]>>i&1)),L=A.filter(s=>inSet(s,v)).sort((a,b)=>best(b,8191)-best(a,8191)||order.indexOf(a[2])-order.indexOf(b[2])||a[0]-b[0]);
- return `<details class="e"${open[i]?' open':''}><summary>${pic(c,c[6])}<div><b>${E(c[1])}</b><span>${E(c[2])}</span><span class="st${c[4]==1?' on':''}">${E(c[3])}</span></div><strong>${L.length}<small>${v==2?'of '+A.length:L.length==1?'servant':'servants'}</small></strong><em aria-hidden="true">›</em></summary><p class="no" style="margin:0 0 8px">JP name: ${c[5]}. ${v==2?`You have ${L.length} of the ${A.length} servants that fit.`:v==1?`${N(L.length)} on NA now.`:`${N(L.length)}, ${L.filter(s=>s[4]).length} of them on NA now.`}</p><ul class="l">${L.map(s=>{const w=s[6].filter(f=>f[0]>>i&1),n=best(s,8191),x=[w.length<s[6].length?w.map(f=>f[1]).join(' or ')+' only':'',s[4]?'':'Not on NA',i==5?cost(s).replace(/\.$/,''):''].filter(Boolean).join('. ');return `<li>${pic(s,w[0][2])}<div>${E(s[1])} <small>${s[2]}${x?'. '+E(x):''}</small></div><div class="c${tone(n)}">${n}</div></li>`}).join('')}</ul></details>`}).join('')}
+ const A=D.filter(s=>s[6].some(f=>f[0]>>i&1)),L=A.filter(s=>inSet(s,v)).sort((a,b)=>best(b,ALL)-best(a,ALL)||order.indexOf(a[2])-order.indexOf(b[2])||a[0]-b[0]);
+ return `<details class="e"${open[i]?' open':''}><summary>${pic(c,c[6])}<div><b>${E(c[1])}</b><span>${E(c[2])}</span><span class="st${c[4]==1?' on':''}">${E(c[3])}</span></div><strong>${L.length}<small>${v==2?'of '+A.length:L.length==1?'servant':'servants'}</small></strong><em aria-hidden="true">›</em></summary><p class="no" style="margin:0 0 8px">JP name: ${c[5]}. ${v==2?`You have ${L.length} of the ${A.length} servants that fit.`:v==1?`${N(L.length)} on NA now.`:`${N(L.length)}, ${L.filter(s=>s[4]).length} of them on NA now.`}</p><ul class="l">${L.map(s=>{const w=s[6].filter(f=>f[0]>>i&1),n=best(s,ALL),x=[w.length<s[6].length?w.map(f=>f[1]).join(' or ')+' only':'',s[4]?'':'Not on NA',i==5?cost(s).replace(/\.$/,''):''].filter(Boolean).join('. ');return `<li>${pic(s,w[0][2])}<div>${E(s[1])} <small>${s[2]}${x?'. '+E(x):''}</small></div><div class="c${tone(n)}">${n}</div></li>`}).join('')}</ul></details>`}).join('')}
 // Combine CEs
-let picked=0;
+let picked=0,cm=ALL; // cm: the CEs that the switch lets you pick
+$('seg').children[0].textContent=`All ${C.length} CEs`;$('seg').children[1].textContent=`Only the ${bits(NAM)} NA CEs`;
 $('c3').innerHTML+=order.map(c=>`<option>${c}</option>`).join('');
 const pool=()=>{const c=$('c3').value,na=$('s3').value;return D.filter(s=>(!c||s[2]==c)&&inSet(s,na))};
 const fit=(s,m,need)=>s[6].filter(f=>bits(f[0]&m)>=(need||bits(m)));
 function start(){ // most useful combinations of 2, 3 and 4 CEs
- const T={};for(const s of pool()){const seen=new Set();for(const f of s[6])for(let x=f[0];x;x=(x-1)&f[0]){const n=bits(x);if(n>1&&n<5&&!seen.has(x)){seen.add(x);T[x]=(T[x]||0)+1}}}
+ const T={};for(const s of pool()){const seen=new Set();for(const f of s[6])for(let y=f[0]&cm,x=y;x;x=(x-1)&y){const n=bits(x);if(n>1&&n<5&&!seen.has(x)){seen.add(x);T[x]=(T[x]||0)+1}}}
  return [4,3,2].map(k=>{const L=Object.entries(T).filter(([x])=>bits(+x)==k).sort((a,b)=>b[1]-a[1]).slice(0,6);
   return L.length?`<h2>${k} CEs together</h2><div class="cmb">${L.map(([x,n])=>`<button type="button" data-m="${x}"><span><span class="mini">${C.filter((c,i)=>x>>i&1).map(c=>pic(c,c[6])).join('')}</span>${C.filter((c,i)=>x>>i&1).map(c=>E(c[0])).join(' + ')}</span><strong>${n}</strong></button>`).join('')}</div>`:''}).join('')}
 function comb(){
  const P=pool(),need=+$('m3').value,np=bits(picked);
+ $('k1').hidden=$('h1').hidden=cm!=ALL;for(const b of $('seg').children)b.setAttribute('aria-pressed',(b.dataset.na=='1')==(cm!=ALL));
  for(const g of[0,1])$('k'+g).innerHTML=C.map((c,i)=>{if((c[4]==2)!=g)return'';const on=picked>>i&1,n=P.filter(s=>fit(s,picked|1<<i,0).length).length;
   return `<button type="button" data-i="${i}" aria-pressed="${!!on}"${!on&&!n&&!need?' disabled':''}>${pic(c,c[6])}<span>${E(c[0])}<small>${need||on?E(c[2].split(',')[0]):N(n)}</small></span></button>`}).join('');
  $('clr').hidden=!picked;
  if(none($('s3').value)){$('o3').innerHTML=none('2');return}
  if(np<2){const st=start();$('o3').innerHTML=!st?'<p class="no" style="margin-top:14px">No servant in this filter fits two or more CEs in one look.</p>':`<p class="no" style="margin-top:14px">${np?'Pick one more CE, or start':'Start'} with a combination below. The number is how many servants fit all of it.</p>`+st;return}
- const nd=need?Math.min(need,np):0,L=P.map(s=>[s,fit(s,picked,nd)]).filter(x=>x[1].length).map(([s,f])=>{f.sort((a,b)=>bits(b[0]&picked)-bits(a[0]&picked));return[s,f,bits(f[0][0]&picked)]}).sort((a,b)=>b[2]-a[2]||best(b[0],8191)-best(a[0],8191)||order.indexOf(a[0][2])-order.indexOf(b[0][2])||a[0][0]-b[0][0]);
+ const nd=need?Math.min(need,np):0,L=P.map(s=>[s,fit(s,picked,nd)]).filter(x=>x[1].length).map(([s,f])=>{f.sort((a,b)=>bits(b[0]&picked)-bits(a[0]&picked));return[s,f,bits(f[0][0]&picked)]}).sort((a,b)=>b[2]-a[2]||best(b[0],cm)-best(a[0],cm)||order.indexOf(a[0][2])-order.indexOf(b[0][2])||a[0][0]-b[0][0]);
  const names=C.filter((c,i)=>picked>>i&1).map(c=>c[1]).join(' + ');
  $('o3').innerHTML=`<h2>${L.length} ${L.length==1?'servant fits':'servants fit'} ${nd?nd+' or more of these':'all '+np}</h2><p class="no">${E(names)}. ${nd?'':`Each servant can get up to ${np*20}% more bond, with five copies of each CE.`}</p>`+(L.length?`<div class="g">${L.map(([s,f,n])=>{const top=f.filter(x=>(x[0]&picked)==(f[0][0]&picked)),look=top.length<s[6].length?'Use '+top.map(x=>x[1].replace(/^Costume (.*)/,'the $1 costume').replace('Stage','stage').replace('All other looks','any other look')).join(' or '):'';
-  return `<div class="r">${pic(s,top[0][2])}<div><b>${E(s[1])}</b> <small>${s[3]}★ ${s[2]}</small> ${s[4]?'':'<span class="jp">Not on NA</span>'}<div class="k">${look?`<span>${E(look)}</span>`:''}${C.map((c,i)=>f[0][0]>>i&1?`<i${picked>>i&1?'':' class="x"'}>${E(c[0])}</i>`:'').join('')}</div>${picked&32&&f[0][0]&32&&cost(s)?`<p class="no">${E(cost(s))}</p>`:''}</div><div class="c${tone(n)}">${n}</div></div>`}).join('')}</div><p class="no">A dashed label is another CE that the servant also fits in that look.</p>`:`<p class="no">Remove a CE, or change the filters.</p>`)}
-$('p3').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.go)return;if(b.dataset.i)picked^=1<<b.dataset.i;else if(b.dataset.m)picked=+b.dataset.m;else if(b.id=='clr')picked=0;const i=b.dataset.i;comb();if(i)$('p3').querySelector(`[data-i="${i}"]`).focus()});
+  return `<div class="r">${pic(s,top[0][2])}<div><b>${E(s[1])}</b> <small>${s[3]}★ ${s[2]}</small> ${s[4]?'':'<span class="jp">Not on NA</span>'}<div class="k">${look?`<span>${E(look)}</span>`:''}${C.map((c,i)=>(f[0][0]&cm)>>i&1?`<i${picked>>i&1?'':' class="x"'}>${E(c[0])}</i>`:'').join('')}</div>${picked&32&&f[0][0]&32&&cost(s)?`<p class="no">${E(cost(s))}</p>`:''}</div><div class="c${tone(n)}">${n}</div></div>`}).join('')}</div><p class="no">A dashed label is another CE that the servant also fits in that look.</p>`:`<p class="no">Remove a CE, or change the filters.</p>`)}
+$('p3').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.go)return;if(b.dataset.na){cm=b.dataset.na=='1'?NAM:ALL;picked&=cm}else if(b.dataset.i)picked^=1<<b.dataset.i;else if(b.dataset.m)picked=+b.dataset.m;else if(b.id=='clr')picked=0;const i=b.dataset.i;comb();if(i)$('p3').querySelector(`[data-i="${i}"]`).focus()});
 for(const i of['c3','m3'])$(i).addEventListener('change',comb);
 // The Servants filter is the same in the three tabs
 const all=()=>{draw();comb();ces();stale=false},SV=['sv','s3','s2'];
